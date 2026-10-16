@@ -3,70 +3,69 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0f172a">
-  <title>RKLLM3 Studio · VL & LLM 统一测试工作台</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2310b981'/%3E%3Cpath d='M8 16h16M16 8v16' stroke='%23fff' stroke-width='3' stroke-linecap='round'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%230f172a' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E">
+  <title>RKLLM3 Studio</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23c96442'/%3E%3Cpath d='M9 11h14M9 16h10M9 21h6' stroke='%23fff' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
+  <script>
+    // 首帧前应用主题，避免闪烁
+    try { const t = localStorage.getItem("rkllm_studio_theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <div class="app-layout">
-    <!-- 顶部导航栏 -->
     <header class="header">
       <div class="brand">
-        <button type="button" class="icon-button sessions-toggle" id="btnToggleSessions" title="显示 / 隐藏会话列表">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <line x1="4" y1="6" x2="20" y2="6" /><line x1="4" y1="12" x2="20" y2="12" /><line x1="4" y1="18" x2="20" y2="18" />
-          </svg>
+        <button type="button" class="icon-button sessions-toggle" id="btnToggleSessions" title="显示 / 隐藏会话列表" aria-label="会话列表">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
         </button>
-        <div class="brand-badge">RKLLM3</div>
         <div class="brand-title">
-          <span class="main-title">Model Studio</span>
-          <span class="sub-title">VL & LLM 统一测试工作台 · OpenAI 规范</span>
+          <span class="main-title">RKLLM3 Studio</span>
         </div>
       </div>
 
+      <nav class="view-tabs" role="tablist" aria-label="工作区">
+        <button type="button" role="tab" class="view-tab active" data-view="chat" aria-selected="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>对话
+        </button>
+        <button type="button" role="tab" class="view-tab" data-view="embed" aria-selected="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="8" r="2.5"/><circle cx="9" cy="18" r="2.5"/><path d="M8 7.5l7.5 0.5M7 8.5l1.5 7M11 16.5l5.5-6.5"/></svg>向量实验室
+        </button>
+        <button type="button" role="tab" class="view-tab" data-view="console" aria-selected="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 17l6-5-6-5M12 19h8"/></svg>接口调试
+        </button>
+      </nav>
+
       <div class="header-actions">
-        <!-- 连通性状态标签 -->
         <button type="button" class="status-pill checking" id="healthPill" title="点击重新探测服务">
-          <span class="status-pulse"></span>
-          <span id="healthText">检测服务中...</span>
+          <span class="status-dot"></span>
+          <span id="healthText">检测中…</span>
           <span class="latency-badge" id="latencyBadge" hidden>0ms</span>
         </button>
-
-        <!-- 当前模型指示 -->
         <div class="model-tag unknown" id="currentModelTag" title="当前模型（来自 /v1/models）">
-          <span class="model-icon">🧠</span>
-          <span id="activeModelLabel">获取模型中...</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h6v6H9z"/></svg>
+          <span id="activeModelLabel">获取模型中…</span>
+          <select id="modelSelect" class="model-select" aria-label="选择模型" hidden></select>
         </div>
-
-        <!-- 协议调试器开关 -->
-        <button type="button" class="icon-button" id="btnToggleInspector" title="OpenAI API 协议查看器">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M16 18l6-6-6-6M8 6l-6 6 6 6" />
-          </svg>
-          <span class="btn-text">API 调试</span>
+        <button type="button" class="icon-button" id="btnToggleInspector" title="查看当前请求的 JSON / Python / cURL / SSE">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/></svg>
+          <span class="btn-text">请求</span>
         </button>
-
-        <!-- 设置抽屉开关 -->
-        <button type="button" class="icon-button" id="btnToggleSettings" title="连接与对话设置">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="12" cy="12" r="3" />
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
-          </svg>
-          <span class="btn-text">设置</span>
+        <button type="button" class="icon-button" id="btnToggleSettings" title="连接与生成参数">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>
+          <span class="btn-text">参数</span>
+        </button>
+        <button type="button" class="icon-button" id="btnTheme" title="切换主题：跟随系统 / 浅色 / 深色" aria-label="切换主题">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg>
         </button>
       </div>
     </header>
 
-    <!-- 主工作区 -->
-    <div class="workspace-body">
-      <!-- 会话列表 -->
+    <!-- ===================== 对话视图 ===================== -->
+    <div class="workspace-body view-panel active" id="viewChat" data-view-panel="chat">
       <aside class="session-sidebar" id="sessionSidebar">
         <div class="session-head">
           <button type="button" class="new-session-btn" id="btnNewSession">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-              <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
-            </svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>
             新建会话
           </button>
         </div>
@@ -74,333 +73,310 @@
         <div class="session-foot" id="sessionStorageHint">会话保存在本浏览器中</div>
       </aside>
 
-      <!-- 聊天主视窗 -->
       <main class="chat-viewport" id="chatViewport">
         <div class="session-toolbar">
-          <div class="session-identity"><strong id="sessionTitle">新会话</strong><span id="sessionSlotBadge" class="slot-badge">Slot 0</span><span id="contextModeLabel"></span></div>
+          <div class="session-identity">
+            <strong id="sessionTitle">新会话</strong>
+            <span id="sessionSlotBadge" class="slot-badge">Slot 0</span>
+            <span id="contextModeLabel" class="context-label"></span>
+            <span id="contextUsage" class="context-usage" hidden></span>
+          </div>
           <div class="session-tools">
-            <button type="button" id="btnSaveCache">保存缓存</button><button type="button" id="btnLoadCache">恢复缓存</button><button type="button" id="btnResetContext">重置上下文</button>
-            <button type="button" id="btnArchiveSession" title="保留旧记录，释放 Slot 并新建会话">归档并新建</button><button type="button" id="btnActivateSession" hidden>激活此会话</button>
+            <button type="button" id="btnSaveCache" title="POST /slots/{id}/kvcache/save">保存 KV Cache</button>
+            <button type="button" id="btnLoadCache" title="POST /slots/{id}/kvcache/load">加载 KV Cache</button>
+            <button type="button" id="btnResetContext" title="清空本会话；下次发送带 cache_prompt:false 清空 Slot">重置上下文</button>
+            <button type="button" id="btnArchiveSession" title="先把本会话的 KV Cache 保存到板端，再释放 Slot 并新建会话">归档并新建</button>
+            <button type="button" id="btnActivateSession" hidden>激活此会话</button>
           </div>
           <form id="cacheOperationForm" class="cache-operation" hidden>
-            <label for="cacheFileInput">板端缓存文件路径</label><input id="cacheFileInput" class="form-control" placeholder="/data/kvcache/session.kv">
-            <span id="cacheOperationNote"></span><div class="inline-actions"><button type="submit" id="cacheOperationSubmit" class="btn-sm">确认</button><button type="button" id="cacheOperationCancel" class="btn-sm">取消</button></div>
+            <label for="cacheFileInput">板端 KV Cache 文件路径</label>
+            <input id="cacheFileInput" class="form-control" placeholder="/data/kvcache/session.kv">
+            <span id="cacheOperationNote"></span>
+            <div class="inline-actions"><button type="submit" id="cacheOperationSubmit" class="btn-sm primary">确认</button><button type="button" id="cacheOperationCancel" class="btn-sm">取消</button></div>
           </form>
           <div id="sessionActionStatus" role="status"></div>
         </div>
-        <!-- 消息历史展示区 -->
+
         <div class="messages-container" id="messagesContainer">
-          <!-- 空状态欢迎界面 -->
           <div class="welcome-card" id="welcomeCard">
-            <div class="welcome-icon-glow">
-              <svg viewBox="0 0 32 32" fill="none">
-                <rect x="3" y="4" width="26" height="24" rx="6" stroke="#10b981" stroke-width="2" />
-                <circle cx="11" cy="12" r="3" fill="#10b981" />
-                <path d="M7 24l7-8 5 6 4-4 4 6" stroke="#06b6d4" stroke-width="2" stroke-linejoin="round" />
-              </svg>
-            </div>
-            <h2>RKLLM3 多模态 & 纯文本大模型测试台</h2>
-            <p class="welcome-desc">
-              采用 OpenAI <code>/v1/chat/completions</code> 标准接口设计。自动读取开发板当前模型。模型返回思考内容时可点击展开，正文展示正式回答；图文能力以当前模型为准。
-            </p>
-
-            <div class="starter-grid">
-              <div class="starter-group">
-                <div class="group-title">💬 纯文本 LLM 测试</div>
-                <button type="button" class="starter-btn" data-text="请简要介绍一下 RK3588 的 NPU 架构以及它在边缘计算场景下的优势。">
-                  <span class="starter-btn-icon">💡</span>
-                  <span>RK3588 NPU 架构与优势</span>
-                </button>
-                <button type="button" class="starter-btn" data-text="写一个使用 Python requests 调用 OpenAI 兼容接口流式输出的最小示例。">
-                  <span class="starter-btn-icon">💻</span>
-                  <span>Python 兼容接口流式调用</span>
-                </button>
-                <button type="button" class="starter-btn" data-text="从 1 加到 100 的数学公式推导与 Python 一行代码实现。">
-                  <span class="starter-btn-icon">🧠</span>
-                  <span>逻辑推导与算法速测</span>
-                </button>
-              </div>
-
-              <div class="starter-group">
-                <div class="group-title">🖼️ 多模态 VL 测试（图文结合）</div>
-                <button type="button" class="starter-btn" id="btnLoadDemoVl">
-                  <span class="starter-btn-icon">📸</span>
-                  <span>载入示例图并进行画面全景分析</span>
-                </button>
-                <button type="button" class="starter-btn" id="btnLoadDemoOcr">
-                  <span class="starter-btn-icon">🔍</span>
-                  <span>载入示例图并执行 OCR 文字精准提取</span>
-                </button>
-                <button type="button" class="starter-btn" id="btnLoadDemoDetail">
-                  <span class="starter-btn-icon">🎯</span>
-                  <span>检测画面物体与空间位置关系</span>
-                </button>
-              </div>
-            </div>
+            <orbit-logo size="96" title="开始一次对话"></orbit-logo>
+            <h2>开始一次对话</h2>
           </div>
-          <!-- 动态消息列表插入在这里 -->
         </div>
 
-        <!-- 底部输入工具栏 -->
         <div class="input-dock">
-          <!-- 附件预览条（上传图片后显示） -->
-          <div class="attachment-bar" id="attachmentBar" hidden>
-            <div class="attachment-chip">
-              <div class="attachment-thumb-wrap">
-                <img id="attachmentThumb" src="" alt="上传图片缩略图">
-              </div>
-              <div class="attachment-info">
-                <span class="attachment-name" id="attachmentName">image.jpg</span>
-                <span class="attachment-meta" id="attachmentMeta">1.2 MB · 多模态消息已就绪</span>
-              </div>
-              <button type="button" class="attachment-remove" id="btnRemoveAttachment" title="移除图片">
-                &times;
-              </button>
-            </div>
-          </div>
+          <div class="attachment-bar" id="attachmentBar" hidden></div>
 
-          <!-- 快捷提示词标签栏 -->
           <div class="preset-chips" id="presetChips">
-            <span class="chips-label">快捷预设:</span>
-            <!-- 预设标签通过 JS 动态切换或静态展现 -->
-            <button type="button" class="chip-btn" data-insert="请详细描述这张图片的内容，包括主体、背景与细节。">🖼️ 详细描述</button>
-            <button type="button" class="chip-btn" data-insert="请识别图片中的所有文字，按阅读顺序列出，看不清不要臆测。">🔍 OCR 提取</button>
-            <button type="button" class="chip-btn" data-insert="分析图片中的物体分布及其空间几何位置关系。">📐 空间分析</button>
-            <button type="button" class="chip-btn" data-insert="请解释上述内容的原理，并给出进一步思考。">💡 深度解析</button>
+            <button type="button" class="chip-btn" data-insert="请详细描述这张图片的内容，包括主体、背景与细节。">详细描述</button>
+            <button type="button" class="chip-btn" data-insert="请识别图片中的所有文字，按阅读顺序列出，看不清不要臆测。">OCR 提取</button>
+            <button type="button" class="chip-btn" data-insert="分析图片中的物体分布及其空间几何位置关系。">空间分析</button>
+            <button type="button" class="chip-btn" data-insert="请解释上述内容的原理，并给出进一步思考。">深度解析</button>
           </div>
 
-          <!-- 输入表单 -->
           <form class="input-form" id="chatForm">
-            <!-- 隐藏的文件选择器 -->
             <input type="file" id="filePicker" accept="image/jpeg,image/png,image/webp" hidden>
             <input type="file" id="audioPicker" accept=".wav,audio/wav" hidden>
             <input type="file" id="videoPicker" accept="image/jpeg,image/png,image/webp" multiple hidden>
-
-            <div class="input-toolbar-left">
-              <button type="button" class="dock-btn" id="btnAttachAudio" title="上传 WAV 音频，需要音频模型">音频</button>
-              <button type="button" class="dock-btn" id="btnAttachFrames" title="上传视频帧图片，按文件名排序，需要视频模型">视频帧</button>
-              <button type="button" class="dock-btn" id="btnAttachImage" title="上传图片 (支持 JPG / PNG / WebP，可直接拖入或截图 Ctrl+V 粘贴)">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />
-                </svg>
-                <span class="dock-btn-label">传图</span>
-              </button>
-              <button type="button" class="dock-btn" id="btnQuickDemo" title="快速载入 demo.jpg 示例图">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
-                  <circle cx="8.5" cy="8.5" r="1.5"/>
-                  <polyline points="21 15 16 10 5 21"/>
-                </svg>
-                <span class="dock-btn-label">示例</span>
-              </button>
-            </div>
-
-            <div class="textarea-wrap">
-              <textarea
-                id="promptInput"
-                rows="1"
-                placeholder="发送消息... (输入消息，或附加图片、音频、视频帧；Enter 发送，Shift+Enter 换行)"
-              ></textarea>
-            </div>
-
-            <div class="input-toolbar-right">
-              <button type="button" class="dock-btn" id="btnClearHistory" title="清空当前会话的消息">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <polyline points="3 6 5 6 21 6" />
-                  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                </svg>
-              </button>
-
-              <button type="button" class="dock-btn" id="btnEmbedding" title="将输入文本生成向量，模型在设置中指定">向量化</button>
-              <button type="button" class="stop-gen-btn" id="btnPauseGen" hidden title="暂停或继续当前 Slot（要求多 Slot 配置）">暂停</button>
-              <button type="button" class="stop-gen-btn" id="btnStopGen" hidden title="打断当前 Slot 推理并断开请求">
-                <span class="stop-icon">■</span> 停止
-              </button>
-
-              <button type="submit" class="send-btn" id="btnSend" title="发送请求">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                  <line x1="22" y1="2" x2="11" y2="13"></line>
-                  <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
-                </svg>
-              </button>
+            <textarea id="promptInput" rows="1" placeholder="输入消息，Enter 发送，Shift+Enter 换行；可拖入或粘贴图片，图片与音频可同时附加"></textarea>
+            <div class="input-toolbar">
+              <div class="input-toolbar-left">
+                <button type="button" class="dock-btn" id="btnAttachImage" title="图片（JPG / PNG / WebP），需要视觉模型">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg><span>图片</span>
+                </button>
+                <button type="button" class="dock-btn" id="btnAttachAudio" title="WAV 音频，需要音频模型">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span>音频</span>
+                </button>
+                <button type="button" class="dock-btn" id="btnAttachFrames" title="视频帧图片，按文件名排序，需要视频模型">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="15" height="14" rx="2"/><path d="M17 10l5-3v10l-5-3z"/></svg><span>视频帧</span>
+                </button>
+                <button type="button" class="dock-btn" id="btnQuickDemo" title="载入 demo.jpg 示例图">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3 7h7l-5.5 4.5 2 7.5-6.5-4.5L5.5 21l2-7.5L2 9h7z"/></svg><span>示例</span>
+                </button>
+                <span class="token-estimate" id="tokenEstimate">0 tokens</span>
+              </div>
+              <div class="input-toolbar-right">
+                <button type="button" class="dock-btn" id="btnClearHistory" title="重置上下文（清空当前会话）" aria-label="重置上下文">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                </button>
+                <button type="button" class="ctrl-btn" id="btnPauseGen" hidden title="暂停或继续当前 Slot（需 n-session ≥ 2）">暂停</button>
+                <button type="button" class="ctrl-btn" id="btnStopSave" hidden title="interrupt 并带 save_kvcache_path 保存进度，之后可继续生成">保存并停止</button>
+                <button type="button" class="ctrl-btn danger" id="btnStopGen" hidden title="interrupt 当前 Slot 并断开请求"><span class="stop-icon"></span>停止</button>
+                <button type="submit" class="send-btn" id="btnSend" title="发送（Enter）" aria-label="发送">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                </button>
+              </div>
             </div>
           </form>
-
-          <div class="dock-footer">
-            <span class="dock-hint">
-              <span>Shift + Enter 换行</span> · <span>拖拽图片或剪贴板粘贴直接附加</span> · <span>原生 OpenAI 格式</span>
-            </span>
-            <span class="token-estimate" id="tokenEstimate">0 tokens</span>
-          </div>
         </div>
       </main>
 
-      <!-- 侧边栏/抽屉：设置控制台 (Settings Drawer) -->
-      <aside class="side-drawer" id="settingsDrawer">
+      <!-- 参数面板 -->
+      <aside class="side-drawer" id="settingsDrawer" aria-label="参数面板">
         <div class="drawer-header">
-          <div class="drawer-title">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <circle cx="12" cy="12" r="3" />
-              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
-            </svg>
-            <span>当前会话与模型设置</span>
-          </div>
-          <button type="button" class="close-drawer-btn" id="btnCloseSettings">&times;</button>
+          <div class="drawer-title">参数</div>
+          <button type="button" class="close-drawer-btn" id="btnCloseSettings" aria-label="关闭">&times;</button>
         </div>
-
         <div class="drawer-content">
-          <!-- 服务连接设置 -->
           <section class="drawer-section">
-            <h3 class="section-title">OpenAI 服务端点</h3>
-
-            <div class="form-group">
-              <label for="baseUrlInput">API 地址</label>
+            <h3 class="section-title">连接</h3>
+            <label class="form-group" for="baseUrlInput">API 地址
               <div class="input-with-button">
                 <input type="text" id="baseUrlInput" class="form-control" value="/v1" placeholder="/v1">
                 <button type="button" class="btn-sm" id="btnTestConn">Ping</button>
               </div>
-              <small class="form-hint">默认 <code>/v1</code> 由 nginx 同源转发到开发板，板端地址在 <code>webapp/nginx/conf/nginx.conf</code> 中配置。填写完整的 <code>http://IP:8080/v1</code> 则由浏览器直连，需要设备支持跨域。</small>
-            </div>
-
+            </label>
+            <small class="form-hint">默认 <code>/v1</code> 经 nginx 同源转发；填 <code>http://IP:8080/v1</code> 则浏览器直连，需板端允许跨域，且 LoRA 查询不可用。</small>
+            <label class="form-group" for="apiKeyInput">API Key（可留空）
+              <input type="text" id="apiKeyInput" class="form-control" value="" placeholder="sk-..." autocomplete="off">
+            </label>
             <div class="form-group">
-              <label for="apiKeyInput">API Key（可留空）</label>
-              <input type="text" id="apiKeyInput" class="form-control" value="" placeholder="sk-...">
-            </div>
-
-            <div class="form-group">
-              <label>当前模型（来自 /v1/models）</label>
-              <div class="input-with-button">
-                <div class="model-list" id="modelList"><span class="model-empty">获取中...</span></div>
-                <button type="button" class="btn-sm" id="btnRefreshModels">刷新</button>
-              </div>
+              <div class="label-row"><span>模型（/v1/models）</span><button type="button" class="link-btn" id="btnRefreshModels">刷新</button></div>
+              <div class="model-list" id="modelList"><span class="model-empty">获取中…</span></div>
+              <dl class="model-meta" id="modelMeta" hidden></dl>
             </div>
           </section>
 
           <section class="drawer-section">
-            <h3 class="section-title">回复显示</h3>
-            <div class="form-group">
-              <label class="toggle-control">
-                <input type="checkbox" id="streamToggle" checked>
-                <span class="toggle-slider"></span>
-                <span class="toggle-text">流式传输 (Stream SSE)</span>
-              </label>
-            </div>
-
+            <h3 class="section-title">生成</h3>
+            <label class="toggle-control"><input type="checkbox" id="streamToggle" checked><span class="toggle-slider"></span><span>流式输出（SSE）</span></label>
+            <label class="form-group" for="thinkingModeSelect"><span>思考模式 <code>chat_template_kwargs</code></span>
+              <select id="thinkingModeSelect" class="form-control"><option value="auto">跟随模型默认</option><option value="off">关闭思考，直接回答</option><option value="on">开启思考</option></select>
+            </label>
+            <label class="form-group" for="generationLimitInput"><span>生成上限 <code>n_predict</code></span>
+              <input id="generationLimitInput" type="number" min="1" step="1" class="form-control" placeholder="留空使用 Slot 默认">
+            </label>
           </section>
 
-          <section class="drawer-section">
-            <h3 class="section-title">聊天生成</h3>
-            <label class="form-group" for="thinkingModeSelect">思考模式<select id="thinkingModeSelect" class="form-control"><option value="auto">跟随模型默认</option><option value="off">关闭思考，直接回答</option><option value="on">开启思考</option></select></label>
-            <label class="form-group" for="generationLimitInput">本次生成长度上限<input id="generationLimitInput" type="number" min="1" step="1" class="form-control" placeholder="留空使用板端默认"></label>
-            <small class="form-hint">设置作用于正常聊天的下一次发送；实际效果由模型与服务版本决定。</small>
-          </section>
           <details class="drawer-section feature-details">
-            <summary>采样与高级推理</summary>
-            <label class="toggle-control"><input type="checkbox" id="samplingToggle"><span class="toggle-slider"></span><span>为本次请求指定采样参数</span></label>
+            <summary>采样参数</summary>
+            <label class="toggle-control"><input type="checkbox" id="samplingToggle"><span class="toggle-slider"></span><span>本次请求覆盖采样参数</span></label>
             <fieldset id="samplingFields" class="settings-field-grid" disabled>
-<label>Temperature<input id="option-temperature" class="form-control" type="number" step="0.1" value="0.8"></label>
-<label>Top P<input id="option-top_p" class="form-control" type="number" step="0.05" value="0.9"></label>
-<label>Top K<input id="option-top_k" class="form-control" type="number" step="1" value="40"></label>
-<label>重复惩罚<input id="option-repeat_penalty" class="form-control" type="number" step="0.1" value="1.1"></label>
-<label>频率惩罚<input id="option-frequency_penalty" class="form-control" type="number" step="0.1" value="0"></label>
-<label>存在惩罚<input id="option-presence_penalty" class="form-control" type="number" step="0.1" value="0"></label>
+              <label>temperature<input id="option-temperature" class="form-control" type="number" step="0.1" value="0.8"></label>
+              <label>top_p<input id="option-top_p" class="form-control" type="number" step="0.05" value="0.9"></label>
+              <label>top_k<input id="option-top_k" class="form-control" type="number" step="1" value="40"></label>
+              <label>repeat_penalty<input id="option-repeat_penalty" class="form-control" type="number" step="0.1" value="1.1"></label>
+              <label>frequency_penalty<input id="option-frequency_penalty" class="form-control" type="number" step="0.1" value="0"></label>
+              <label>presence_penalty<input id="option-presence_penalty" class="form-control" type="number" step="0.1" value="0"></label>
             </fieldset>
-            <small class="form-hint">当前服务此前未观察到请求采样参数生效。可以对比测试；发送成功不表示服务采用了参数。</small>
-            <label class="toggle-control"><input type="checkbox" id="checkpointToggle"><span class="toggle-slider"></span><span>启用缓存检查点</span></label>
-            <fieldset id="checkpointFields" class="settings-field-grid" disabled>
-<label>起始 token<input id="option-checkpoint_start_pos" class="form-control" type="number" min="0" step="1" value="128"></label>
-<label>间隔 token<input id="option-checkpoint_interval" class="form-control" type="number" min="0" step="1" value="128"></label>
-<label>最多检查点<input id="option-max_checkpoint_count" class="form-control" type="number" min="0" step="1" value="2"></label>
-<label>尾部覆盖 0/1<input id="option-checkpoint_tail_overwrite" class="form-control" type="number" min="0" step="1" value="1"></label>
-            </fieldset>
-            <small class="form-hint">检查点适用于支持的线性/滑动注意力模型，位置与间隔会按 128 对齐；不是对话摘要压缩。</small>
-            <label>共享词嵌入<select id="tieEmbeddingSelect" class="form-control"><option value="auto">跟随板端默认</option><option value="0">关闭</option><option value="1">启用（模型需支持）</option></select></label>
+            <small class="form-hint">覆盖启动参数 --temp / --top-k / --top-p 等的默认值，只作用于本次请求。</small>
           </details>
-          <section class="drawer-section">
-            <h3 class="section-title">当前会话 LoRA</h3>
-            <div class="inline-actions"><button type="button" class="btn-sm" id="btnRefreshLora">查询适配器</button><button type="button" class="btn-sm" id="btnApplyLora">应用比例</button></div>
-            <div id="loraList"></div><small id="loraStatus" class="form-hint" role="status">从当前模型与 Slot 查询已加载的适配器。</small>
-          </section>
-          <section class="drawer-section">
-            <h3 class="section-title">文本向量</h3>
-            <label for="embeddingModelInput">Embedding 模型 ID<input id="embeddingModelInput" class="form-control" placeholder="填写板端已加载的向量模型 ID"></label>
-            <small class="form-hint">在聊天输入框填写文本，点击“向量化”；结果显示在本会话中，不带入后续对话上下文。</small>
-          </section>
+
           <details class="drawer-section feature-details">
-            <summary>会话 Slot 登记</summary>
-            <label for="registeredSlotsInput">板端已有的 Slot ID<input id="registeredSlotsInput" class="form-control" value="0" placeholder="例如 0,1"></label>
-            <small class="form-hint">根据板端 n-session 手动登记。登记不会创建 Slot。每个 Slot 在本浏览器仅绑定一个活跃会话；满额后先归档。其他浏览器或客户端的占用不在此列表内。</small>
+            <summary>上下文与 KV Cache</summary>
+            <label class="form-group" for="nKeepInput"><span>溢出保留 <code>n_keep</code></span>
+              <input id="nKeepInput" type="number" min="0" step="1" class="form-control" placeholder="留空不发送">
+            </label>
+            <small class="form-hint">上下文溢出时保留前 n_keep 个 token 的 KV 不被覆盖。</small>
+            <label class="form-group" for="resumeDirInput"><span>KV Cache 目录（归档 / 保存并停止）</span>
+              <input id="resumeDirInput" class="form-control" placeholder="/data/kvcache">
+            </label>
+            <small class="form-hint">板端绝对路径，目录需已存在。归档保存为 rkllm-studio-&lt;会话 ID&gt;-archive.kv；保存并停止为 rkllm-studio-&lt;会话 ID&gt;.kv，并生成 .kv.json 状态文件。</small>
+            <label class="toggle-control"><input type="checkbox" id="checkpointToggle"><span class="toggle-slider"></span><span>KV Cache 检查点</span></label>
+            <fieldset id="checkpointFields" class="settings-field-grid" disabled>
+              <label>起始 token<input id="option-checkpoint_start_pos" class="form-control" type="number" min="0" step="1" value="128"></label>
+              <label>间隔 token<input id="option-checkpoint_interval" class="form-control" type="number" min="0" step="1" value="128"></label>
+              <label>最多数量<input id="option-max_checkpoint_count" class="form-control" type="number" min="0" step="1" value="2"></label>
+              <label>尾部覆盖 0/1<input id="option-checkpoint_tail_overwrite" class="form-control" type="number" min="0" step="1" value="1"></label>
+            </fieldset>
+            <small class="form-hint">仅线性/滑动注意力模型（Qwen3.5、Gemma4）生效，位置按 128 对齐。</small>
+            <label class="form-group" for="tieEmbeddingSelect"><span>共享词嵌入 <code>tie_word_embedding</code></span>
+              <select id="tieEmbeddingSelect" class="form-control"><option value="auto">跟随板端默认</option><option value="0">关闭</option><option value="1">启用（模型需支持）</option></select>
+            </label>
           </details>
-          <!-- System Prompt 设定 -->
+
+          <details class="drawer-section feature-details">
+            <summary>LoRA（当前会话 Slot）</summary>
+            <div class="inline-actions"><button type="button" class="btn-sm" id="btnRefreshLora">查询适配器</button><button type="button" class="btn-sm primary" id="btnApplyLora">应用比例</button></div>
+            <div id="loraList"></div>
+            <small id="loraStatus" class="form-hint" role="status">需启动时加载 --lora-weight。</small>
+          </details>
+
+          <details class="drawer-section feature-details">
+            <summary>Slot 登记</summary>
+            <label for="registeredSlotsInput" class="form-group">板端已有的 Slot ID
+              <input id="registeredSlotsInput" class="form-control" value="0" placeholder="例如 0,1">
+            </label>
+            <small class="form-hint">按板端 <code>--n-session</code> 手动登记，登记不会创建 Slot。每个 Slot 在本浏览器只绑定一个活跃会话。</small>
+          </details>
+
           <section class="drawer-section">
-            <h3 class="section-title">系统提示词 (System Prompt)</h3>
-            <textarea id="systemPromptInput" class="form-control" rows="3" placeholder="例如：你是一个由 RKLLM 驱动的高性能多模态视觉助手，擅长准确、结构化地回答用户提问。">你是一个由 RKLLM 驱动的高性能智能助手，擅长视觉理解与文字对话，回答清晰、准确且富于条理。</textarea>
+            <h3 class="section-title">系统提示词</h3>
+            <textarea id="systemPromptInput" class="form-control" rows="4">你是一个由 RKLLM 驱动的高性能智能助手，擅长视觉理解与文字对话，回答清晰、准确且富于条理。</textarea>
           </section>
         </div>
       </aside>
 
-      <!-- 协议审查器浮层 / 抽屉 (API Inspector) -->
-      <aside class="inspector-drawer" id="inspectorDrawer">
+      <!-- 请求查看器 -->
+      <aside class="inspector-drawer" id="inspectorDrawer" aria-label="请求查看器">
         <div class="drawer-header">
-          <div class="drawer-title">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <polyline points="16 18 22 12 16 6" />
-              <polyline points="8 6 2 12 8 18" />
-            </svg>
-            <span>OpenAI API Inspector (协议监控)</span>
-          </div>
-          <button type="button" class="close-drawer-btn" id="btnCloseInspector">&times;</button>
+          <div class="drawer-title">请求查看器</div>
+          <button type="button" class="close-drawer-btn" id="btnCloseInspector" aria-label="关闭">&times;</button>
         </div>
-
         <div class="inspector-tabs" role="tablist">
-          <button type="button" class="subtab-btn active" data-subtab="payload">JSON 请求体</button>
-          <button type="button" class="subtab-btn" data-subtab="python">Python SDK</button>
-          <button type="button" class="subtab-btn" data-subtab="curl">cURL 命令</button>
+          <button type="button" class="subtab-btn active" data-subtab="payload">JSON</button>
+          <button type="button" class="subtab-btn" data-subtab="python">Python</button>
+          <button type="button" class="subtab-btn" data-subtab="curl">cURL</button>
           <button type="button" class="subtab-btn" data-subtab="stream">SSE 原始流</button>
         </div>
-
         <div class="inspector-body">
           <div class="subtab-content active" id="panePayload">
-            <div class="code-action-bar">
-              <span>POST /v1/chat/completions</span>
-              <button type="button" class="copy-code-btn" id="btnCopyPayload">复制 JSON</button>
-            </div>
-            <pre><code id="codePayload">// 点击发送或修改参数后实时生成</code></pre>
+            <div class="code-action-bar"><span>POST /v1/chat/completions</span><button type="button" class="copy-code-btn" id="btnCopyPayload">复制 JSON</button></div>
+            <pre><code id="codePayload"></code></pre>
           </div>
-
           <div class="subtab-content" id="panePython">
-            <div class="code-action-bar">
-              <span>openai-python 代码生成</span>
-              <button type="button" class="copy-code-btn" id="btnCopyPython">复制代码</button>
-            </div>
-            <pre><code id="codePython">// 自动生成等效 Python 调用代码</code></pre>
+            <div class="code-action-bar"><span>openai-python</span><button type="button" class="copy-code-btn" id="btnCopyPython">复制代码</button></div>
+            <pre><code id="codePython"></code></pre>
           </div>
-
           <div class="subtab-content" id="paneCurl">
-            <div class="code-action-bar">
-              <span>终端 cURL 命令</span>
-              <button type="button" class="copy-code-btn" id="btnCopyCurl">复制 cURL</button>
-            </div>
-            <pre><code id="codeCurl">// 自动生成可直接运行的 curl 脚本</code></pre>
+            <div class="code-action-bar"><span>cURL</span><button type="button" class="copy-code-btn" id="btnCopyCurl">复制 cURL</button></div>
+            <pre><code id="codeCurl"></code></pre>
           </div>
-
           <div class="subtab-content" id="paneStream">
-            <div class="code-action-bar">
-              <span>实时 SSE 数据流包捕获</span>
-              <button type="button" class="copy-code-btn" id="btnClearStreamLog">清空记录</button>
-            </div>
-            <pre><code id="codeStream">// 发送流式请求时在此实时展示 data: {"choices":[...]}</code></pre>
+            <div class="code-action-bar"><span>最近一次流式响应</span><button type="button" class="copy-code-btn" id="btnClearStreamLog">清空</button></div>
+            <pre><code id="codeStream">// 发送流式请求后在此显示 data: 行</code></pre>
           </div>
         </div>
       </aside>
     </div>
 
-    <div class="toast" id="toast" role="status" hidden></div>
+    <!-- ===================== 向量实验室 ===================== -->
+    <div class="page-view view-panel" id="viewEmbed" data-view-panel="embed" hidden>
+      <div class="page-inner">
+        <div class="page-head">
+          <div>
+            <h1>向量实验室</h1>
+            <p>调用 <code>POST /v1/embeddings</code> 为多段文本生成向量，并在浏览器中计算余弦相似度。需板端以 <code>--embedding</code> 启动向量模型。</p>
+          </div>
+        </div>
+        <div class="embed-layout">
+          <section class="card">
+            <div class="card-head"><h2>输入</h2></div>
+            <label class="form-group" for="embeddingModelInput">Embedding 模型 ID
+              <input id="embeddingModelInput" class="form-control" placeholder="留空使用 /v1/models 的第一个模型">
+            </label>
+            <label class="form-group" for="embedQuery">查询文本（可选，用于检索排序）
+              <textarea id="embedQuery" class="form-control" rows="2" placeholder="例如：开发板的 NPU 算力是多少？"></textarea>
+            </label>
+            <div class="label-row"><span>候选文本</span><button type="button" class="link-btn" id="btnEmbedAdd">+ 添加</button></div>
+            <div id="embedTexts" class="embed-texts"></div>
+            <div class="inline-actions end">
+              <button type="button" class="btn-sm" id="btnEmbedSample">填入示例</button>
+              <button type="button" class="btn-sm primary" id="btnEmbedRun">生成向量并比较</button>
+            </div>
+            <small class="form-hint" id="embedStatus" role="status"></small>
+          </section>
+          <section class="card">
+            <div class="card-head"><h2>结果</h2><button type="button" class="link-btn" id="btnEmbedCopy" disabled>复制全部向量 JSON</button></div>
+            <div id="embedResults" class="embed-results"><p class="empty-note">生成后在此显示维度、检索排序和相似度矩阵。</p></div>
+          </section>
+        </div>
+      </div>
+    </div>
 
-    <!-- 图片放大预览 Modal -->
+    <!-- ===================== 接口调试台 ===================== -->
+    <div class="console-view view-panel" id="viewConsole" data-view-panel="console" hidden>
+      <aside class="endpoint-nav">
+        <input id="endpointSearch" class="form-control" type="search" placeholder="搜索接口或字段…" aria-label="搜索接口">
+        <div id="endpointList" class="endpoint-list"></div>
+        <a class="doc-link" href="https://github.com/airockchip/rknn3-toolkit/blob/main/rknn3-runtime/rkllm3-server/README_CN.md" target="_blank" rel="noopener noreferrer">上游 rkllm3-server 文档 ↗</a>
+      </aside>
+      <section class="console-main">
+        <div class="console-head">
+          <div class="endpoint-line"><span class="method-badge" id="consoleMethod">GET</span><code id="consolePath">/health</code></div>
+          <h2 id="consoleTitle">服务健康</h2>
+          <p id="consoleDesc" class="console-desc"></p>
+          <p id="consoleNote" class="console-note"></p>
+        </div>
+        <form id="consoleForm" class="console-grid">
+          <div class="console-request card">
+            <div class="card-head">
+              <h3>请求</h3>
+              <div class="inline-actions">
+                <label class="slot-field" id="consoleSlotWrap">Slot <input id="consoleSlot" type="number" min="0" step="1" value="0" class="form-control"></label>
+                <button type="button" class="link-btn" id="consoleResetBody">还原示例</button>
+              </div>
+            </div>
+            <div id="consoleMediaWrap" class="console-media" hidden>
+              <button type="button" class="btn-sm" id="consoleMediaBtn">选择文件</button>
+              <input type="file" id="consoleFiles" hidden>
+              <span id="consoleMediaInfo" class="form-hint"></span>
+            </div>
+            <textarea id="consoleBody" class="code-editor" spellcheck="false" aria-label="请求体 JSON"></textarea>
+            <div class="console-preview-row">
+              <code id="consoleUrl"></code>
+              <button type="button" class="link-btn" id="consoleCopyCurl">复制 cURL</button>
+            </div>
+            <p id="consoleImpact" class="impact-note" hidden></p>
+            <div class="inline-actions end">
+              <button type="button" class="btn-sm" id="consoleCancel" hidden>断开</button>
+              <button type="submit" class="btn-sm primary" id="consoleRun">发送请求</button>
+            </div>
+          </div>
+          <div class="console-response card">
+            <div class="card-head">
+              <h3>响应</h3>
+              <div class="inline-actions" id="consoleStreamControls" hidden>
+                <button type="button" class="btn-sm" data-slot-action="pause">暂停</button>
+                <button type="button" class="btn-sm" data-slot-action="resume">继续</button>
+                <button type="button" class="btn-sm danger" data-slot-action="interrupt">打断</button>
+              </div>
+            </div>
+            <div id="consoleStatus" class="console-status">尚未发送</div>
+            <div id="consoleAnswerWrap" class="console-answer" hidden>
+              <details id="consoleReasoningWrap" class="thinking-details" hidden><summary>思考过程</summary><div class="thinking-content" id="consoleReasoning"></div></details>
+              <div id="consoleAnswer" class="console-answer-text"></div>
+            </div>
+            <pre class="code-block"><code id="consoleResponse"></code></pre>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <div class="toast" id="toast" role="status" hidden></div>
     <div class="modal-backdrop" id="imageModal" hidden>
       <div class="modal-dialog">
-        <button type="button" class="modal-close" id="btnCloseModal">&times;</button>
+        <button type="button" class="modal-close" id="btnCloseModal" aria-label="关闭">&times;</button>
         <img id="modalImage" src="" alt="全图预览">
       </div>
     </div>
@@ -408,8 +384,12 @@
 
   <dialog id="workspaceConfirm" class="workspace-confirm" aria-labelledby="workspaceConfirmText">
     <p id="workspaceConfirmText"></p><input id="workspaceConfirmInput" class="form-control" hidden aria-label="输入内容">
-    <div class="inline-actions"><button type="button" id="workspaceConfirmNo" class="btn-sm">取消</button><button type="button" id="workspaceConfirmYes" class="btn-sm">确认</button></div>
+    <div class="inline-actions end"><button type="button" id="workspaceConfirmNo" class="btn-sm">取消</button><button type="button" id="workspaceConfirmYes" class="btn-sm primary">确认</button></div>
   </dialog>
+  <script src="orbit-logo.js"></script>
+  <script src="spark-avatar.js"></script>
   <script type="module" src="app.js"></script>
+  <script type="module" src="embed-lab.js"></script>
+  <script type="module" src="api-console.js"></script>
 </body>
 </html>

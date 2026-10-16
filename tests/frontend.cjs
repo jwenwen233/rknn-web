@@ -6,7 +6,7 @@ const context = vm.createContext({
   document: {}, console, TextDecoder,
 });
 vm.runInContext(readFileSync(process.env.RKLLM_TEST_APP || require('node:path').join(__dirname, '../static/app.js'), 'utf8').replace(/^import .*;$/m, '') +
-  '\nthis.api = {splitThinking, buildOpenAIPayload, consumeOpenAIStream, state, loadStoredConfig, chatOptions, freeSlot, parseSlotIds, toApiMessage};', context);
+  '\nthis.api = {splitThinking, buildOpenAIPayload, consumeOpenAIStream, state, loadStoredConfig, chatOptions, freeSlot, parseSlotIds, toApiMessage, activeModel, attachmentList};', context);
 const {splitThinking: split, buildOpenAIPayload: payload, consumeOpenAIStream: consume, state} = context.api;
 let count = 0;
 function check(label, fn) { fn(); count++; console.log('PASS', label); }
@@ -88,6 +88,40 @@ check('one registered slot binds only one active session',()=>{
   state.sessions[0].slotId=null;assert.equal(context.api.freeSlot(),0);
   assert.throws(()=>context.api.parseSlotIds('0,abc'));
   state.sessions=[];state.config.registeredSlots='0';
+});
+check('slot holding the session sends only the new message with cache_prompt true (official test.py)',()=>{
+  const session={id:'s-inc',slotId:0,messages:[{role:'user',text:'q1'},{role:'assistant',text:'a1'}]};
+  state.slotOwners.set(0,'s-inc');
+  const p=payload('q2',null,session.messages,session);
+  assert.equal(p.messages.length,1); assert.equal(p.messages[0].content,'q2'); assert.equal(p.cache_prompt,true); assert.equal('load_kvcache_path' in p,false);
+  state.slotOwners.set(0,'other');
+  const r=payload('q2',null,session.messages,session);
+  assert.equal(r.cache_prompt,false); assert.equal(r.messages.at(-1).content,'q2'); assert.ok(r.messages.length>=3);
+  state.slotOwners.clear();
+});
+check('image and audio go in one message in official Omni order',()=>{
+  const m=context.api.toApiMessage('user','q',[{kind:'audio',base64:'data:audio/wav;base64,QQ=='},{kind:'image',base64:'data:image/jpeg;base64,SQ=='}]);
+  assert.deepEqual(m.content.map(c=>c.type),['image_url','input_audio','text']);
+  assert.equal(m.content[1].input_audio.data,'QQ==');assert.equal(m.content[2].text,'q');
+});
+check('legacy attachment shapes still replay',()=>{
+  assert.equal(context.api.attachmentList('data:image/jpeg;base64,a')[0].kind,'image');
+  assert.equal(context.api.attachmentList({kind:'audio',base64:'x'}).length,1);
+  assert.equal(context.api.attachmentList(null).length,0);
+  const p=payload('n',null,[{role:'user',text:'old',imageBase64:'data:image/jpeg;base64,a'},{role:'assistant',text:'ok'}],{id:'leg',slotId:0});
+  assert.equal(p.messages.find(m=>Array.isArray(m.content)).content[0].type,'image_url');
+});
+check('selected model is used when several are loaded',()=>{
+  state.models=['a','b']; state.config.model='b';
+  assert.equal(context.api.activeModel(),'b'); assert.equal(payload('q',null,[]).model,'b');
+  state.config.model='gone'; assert.equal(context.api.activeModel(),'a');
+  state.models=[]; state.config.model='';
+});
+check('activated archive sends only the new message on top of its saved KV Cache',()=>{
+  const h=[{role:'user',text:'q1'},{role:'assistant',text:'a1'},{role:'user',text:'q2'},{role:'assistant',text:'a2'}];
+  const p=payload('q3',null,h,{id:'arc',slotId:1,cacheFile:'/data/kvcache/rkllm-studio-arc-archive.kv',cacheBoundary:4,cacheSource:'archive'});
+  assert.equal(p.load_kvcache_path,'/data/kvcache/rkllm-studio-arc-archive.kv'); assert.equal(p.cache_prompt,true); assert.equal(p.id_slot,1);
+  assert.equal(JSON.stringify(p.messages.map(m=>m.content)),'["q3"]');
 });
 check('embedding results do not leak into chat history',()=>{
   const p=payload('next',null,[{role:'user',text:'vector input'},{role:'assistant',text:'vector',embedding:[1,2]}]);assert.equal(p.messages.length,2);

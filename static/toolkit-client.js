@@ -24,7 +24,8 @@ export function buildToolkitRequest(item, body, slot, apiBase, pageUrl, apiKey =
   const options = { method, headers };
   if (body !== undefined) {
     if (!body || typeof body !== 'object' || Array.isArray(body)) throw new Error("请求体必须是 JSON 对象");
-    if (typeof body.model !== 'string' || !body.model.trim()) throw new Error("请填写已加载的模型 ID");
+    // 官方文档：model 仅多模型加载时必填，单模型可留空
+    if ('model' in body && typeof body.model !== 'string') throw new Error("model 必须是字符串");
     if ('id_slot' in body && (!Number.isSafeInteger(body.id_slot) || body.id_slot < 0)) throw new Error("id_slot 必须为非负整数");
     if (path.endsWith('/kvcache/save') || path.endsWith('/kvcache/load')) {
       if (!body.path?.trim()) throw new Error("请填写板端缓存文件路径");
@@ -44,6 +45,7 @@ export function buildToolkitRequest(item, body, slot, apiBase, pageUrl, apiKey =
 
 export function toolkitImpact(item, body, slot) {
   const target = body?.id_slot ?? slot;
+  body = { ...body, model: body?.model || '当前模型' };
   if (item.path.endsWith('/kvcache/load')) return `将覆盖 ${body.model} 的 Slot ${target} 当前上下文，加载 ${body.path}。`;
   if (item.path.endsWith('/kvcache/save')) return `将把 ${body.model} 的 Slot ${target} 缓存写入 ${body.path}；同名文件可能被覆盖。`;
   if (item.path.endsWith('/interrupt')) return `将终止 ${body.model} 的 Slot ${target} 正在执行的推理。`;
