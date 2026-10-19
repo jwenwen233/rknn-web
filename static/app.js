@@ -62,6 +62,7 @@ const state = {
   generatingSessionId: null,
   attachments: [], // 待发送附件，每种 kind 最多一个：{ kind: image|audio|video, base64?, frames?, name, size }
   isGenerating: false,
+  autoFollow: true, // 消息列表是否跟随新内容滚到底部
   abortController: null,
   actionBusy: false,
   uploadPending: false,
@@ -426,7 +427,7 @@ function switchSession(id) {
   if (guardGenerating()) return;
   setActiveSession(id);
   clearAttachment();
-  renderMessages();
+  renderMessages({ follow: true });
   renderSessionList();
   updateInspectorPreviews();
   closeSidebarOnMobile();
@@ -441,7 +442,7 @@ function newSession() {
     setActiveSession(createSession().id);
   }
   clearAttachment();
-  renderMessages();
+  renderMessages({ follow: true });
   renderSessionList();
   updateInspectorPreviews();
   closeSidebarOnMobile();
@@ -476,7 +477,7 @@ async function deleteSession(id) {
     const next = [...state.sessions].sort((a, b) => b.updatedAt - a.updatedAt)[0] || createSession();
     setActiveSession(next.id);
     clearAttachment();
-    renderMessages();
+    renderMessages({ follow: true });
     updateInspectorPreviews();
   }
   renderSessionList();
@@ -580,7 +581,7 @@ async function initSessions() {
     for (const session of legacy) persistSession(session);
   }
   renderSessionList();
-  renderMessages();
+  renderMessages({ follow: true });
 }
 
 // 侧栏：桌面端折叠，移动端浮层
@@ -988,10 +989,30 @@ function avatarState(msg) {
   return splitThinking(msg).answer ? "gen" : "think";
 }
 
-function renderMessages() {
+// 自动跟随：只有用户停在底部附近时，新内容才把视图带到底部；向上翻看后停止跟随，回到底部再恢复
+const FOLLOW_THRESHOLD = 80;
+
+function isNearBottom(container) {
+  return container.scrollHeight - container.scrollTop - container.clientHeight <= FOLLOW_THRESHOLD;
+}
+
+function followOutput() {
+  const container = $("messagesContainer");
+  if (state.autoFollow) container.scrollTop = container.scrollHeight;
+  updateJumpButton();
+}
+
+function updateJumpButton() {
+  const container = $("messagesContainer");
+  $("btnJumpBottom").hidden = state.autoFollow || container.scrollHeight <= container.clientHeight;
+}
+
+function renderMessages({ follow = false } = {}) {
   const container = $("messagesContainer");
   const welcomeCard = $("welcomeCard");
   const messages = currentMessages();
+  const previousTop = container.scrollTop;
+  if (follow) state.autoFollow = true;
 
   Array.from(container.children).forEach(child => {
     if (child.id !== "welcomeCard") child.remove();
@@ -1046,7 +1067,9 @@ function renderMessages() {
     container.appendChild(row);
   });
 
-  container.scrollTop = container.scrollHeight;
+  if (state.autoFollow) container.scrollTop = container.scrollHeight;
+  else container.scrollTop = previousTop;
+  updateJumpButton();
 }
 
 // 最近一次成功回复的 usage：prompt + completion 近似为当前 Slot 已占用的上下文
@@ -1232,7 +1255,7 @@ async function runGeneration({ kind, session, payload, assistantMsg, originalPay
   const textBefore = assistantMsg.text, reasoningBefore = assistantMsg.reasoning || "";
 
   renderSessionList();
-  renderMessages();
+  renderMessages({ follow: true });
   const latestBubble = $(`msg-${assistantMsgIdx}`)?.querySelector(".message-bubble");
   if (latestBubble) latestBubble.classList.add("typing-cursor");
 
@@ -1270,8 +1293,7 @@ async function runGeneration({ kind, session, payload, assistantMsg, originalPay
           const bubble = row?.querySelector(".message-bubble");
           if (bubble) renderMessageContent(bubble, assistantMsg);
           row?.querySelector("spark-avatar")?.setAttribute("state", avatarState(assistantMsg));
-          const container = $("messagesContainer");
-          container.scrollTop = container.scrollHeight;
+          followOutput();
         }
       }, line => {
         streamLog += line + "\n";
@@ -1423,6 +1445,18 @@ async function initApp() {
     else document.documentElement.dataset.theme = next;
     try { localStorage.setItem(THEME_KEY, next); } catch (e) { /* 忽略 */ }
     toast({ auto: "主题：跟随系统", light: "主题：浅色", dark: "主题：深色" }[next]);
+  });
+
+  // 用户滚动决定是否继续跟随：离底部超过阈值即停止，回到底部附近即恢复
+  const messagesContainer = $("messagesContainer");
+  messagesContainer.addEventListener("scroll", () => {
+    state.autoFollow = isNearBottom(messagesContainer);
+    updateJumpButton();
+  }, { passive: true });
+  $("btnJumpBottom").addEventListener("click", () => {
+    state.autoFollow = true;
+    messagesContainer.scrollTop = messagesContainer.scrollHeight; // 平滑滚动途中的 scroll 事件会误判为用户上滑
+    updateJumpButton();
   });
 
   // 代码块复制（事件委托，消息会被反复重绘）
@@ -1781,7 +1815,7 @@ async function resetSessionContext() {
   if (guardGenerating() || activeSession()?.id !== session.id) return;
   session.messages = []; session.cacheFile = null; session.cacheBoundary = 0;
   state.slotOwners.delete(session.slotId); persistSession(session);
-  clearAttachment(); renderMessages(); renderSessionList(); updateInspectorPreviews();
+  clearAttachment(); renderMessages({ follow: true }); renderSessionList(); updateInspectorPreviews();
   showSessionStatus('页面消息已清空；板端 KV Cache 将在下一次发送时清空（cache_prompt:false）。');
 }
 async function pauseOrResume() {
