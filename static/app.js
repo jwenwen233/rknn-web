@@ -989,16 +989,36 @@ function avatarState(msg) {
   return splitThinking(msg).answer ? "gen" : "think";
 }
 
-// 自动跟随：只有用户停在底部附近时，新内容才把视图带到底部；向上翻看后停止跟随，回到底部再恢复
+// 自动跟随：按用户意图判断而不是只看位置。任何向上滚动立即停止跟随（哪怕仍在底部附近），
+// 只有向下滚回底部附近才恢复；否则小幅上滑会被下一个 token 拉回底部
 const FOLLOW_THRESHOLD = 80;
+let lastScrollTop = 0;
 
-function isNearBottom(container) {
-  return container.scrollHeight - container.scrollTop - container.clientHeight <= FOLLOW_THRESHOLD;
+function syncFollowFromScroll(container) {
+  const top = container.scrollTop;
+  const distance = container.scrollHeight - top - container.clientHeight;
+  // 内容变短时 scrollTop 被夹到最底部也会变小，此时 distance 为 0，不算用户上滑
+  if (top < lastScrollTop - 1 && distance > 1) state.autoFollow = false;
+  else if (top > lastScrollTop && distance <= FOLLOW_THRESHOLD) state.autoFollow = true;
+  lastScrollTop = top;
+}
+
+function scrollToLatest(container) {
+  container.scrollTop = container.scrollHeight;
+  lastScrollTop = container.scrollTop;
+}
+
+function stopFollow() {
+  if (!state.autoFollow) return;
+  state.autoFollow = false;
+  updateJumpButton();
 }
 
 function followOutput() {
   const container = $("messagesContainer");
-  if (state.autoFollow) container.scrollTop = container.scrollHeight;
+  // scroll 事件按帧派发，token 可能先到：先核对位置，避免把用户刚滚上去的视图拉回
+  syncFollowFromScroll(container);
+  if (state.autoFollow) scrollToLatest(container);
   updateJumpButton();
 }
 
@@ -1067,8 +1087,8 @@ function renderMessages({ follow = false } = {}) {
     container.appendChild(row);
   });
 
-  if (state.autoFollow) container.scrollTop = container.scrollHeight;
-  else container.scrollTop = previousTop;
+  if (state.autoFollow) scrollToLatest(container);
+  else lastScrollTop = container.scrollTop = previousTop;
   updateJumpButton();
 }
 
@@ -1447,15 +1467,26 @@ async function initApp() {
     toast({ auto: "主题：跟随系统", light: "主题：浅色", dark: "主题：深色" }[next]);
   });
 
-  // 用户滚动决定是否继续跟随：离底部超过阈值即停止，回到底部附近即恢复
+  // 用户滚动决定是否继续跟随：向上滚动即停止，向下回到底部附近才恢复
   const messagesContainer = $("messagesContainer");
   messagesContainer.addEventListener("scroll", () => {
-    state.autoFollow = isNearBottom(messagesContainer);
+    syncFollowFromScroll(messagesContainer);
     updateJumpButton();
+  }, { passive: true });
+  // 滚轮/触摸在页面真正滚动前就触发，借此在下一个 token 之前停止跟随
+  messagesContainer.addEventListener("wheel", e => {
+    if (e.deltaY < 0 && !e.ctrlKey) stopFollow();
+  }, { passive: true });
+  let touchY = null;
+  messagesContainer.addEventListener("touchstart", e => { touchY = e.touches[0].clientY; }, { passive: true });
+  messagesContainer.addEventListener("touchmove", e => {
+    const y = e.touches[0].clientY;
+    if (touchY !== null && y > touchY + 2) stopFollow(); // 手指下移 = 内容向上翻
+    touchY = y;
   }, { passive: true });
   $("btnJumpBottom").addEventListener("click", () => {
     state.autoFollow = true;
-    messagesContainer.scrollTop = messagesContainer.scrollHeight; // 平滑滚动途中的 scroll 事件会误判为用户上滑
+    scrollToLatest(messagesContainer); // 平滑滚动途中的 scroll 事件会误判为用户上滑
     updateJumpButton();
   });
 
