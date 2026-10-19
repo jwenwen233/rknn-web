@@ -6,3 +6,6 @@ node_modules/
 *.log
 .idea/
 .vscode/
+
+# 本机预览配置
+.claude/
